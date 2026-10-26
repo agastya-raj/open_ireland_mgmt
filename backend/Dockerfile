@@ -6,20 +6,16 @@ RUN apt-get update \
 
 WORKDIR /app
 
-# Copy requirements and install dependencies
-COPY backend/requirements.txt backend/
-RUN pip install --no-cache-dir -r backend/requirements.txt
+COPY requirements.txt .
+RUN pip install --no-cache-dir -r requirements.txt
 
-# Copy backend source code into /app/backend to preserve package structure
-COPY backend/ /app/backend/
+# Add itsdangerous for session middleware
+RUN pip install --no-cache-dir itsdangerous
 
-# Set default port if not provided
-ENV BACKEND_PORT=20001
+COPY . /app/backend/
 
-# Expose the backend port
-EXPOSE 20001
+ENV PYTHONPATH=/app
 
-# Use shell form to allow environment variable expansion
-# Note: main.py is at /app/backend/main.py, so we use backend.main:app
-CMD sh -c "uvicorn backend.main:app --host 0.0.0.0 --port ${BACKEND_PORT:-20001} --reload"
+EXPOSE 8000
 
+CMD ["uvicorn", "backend.main:app", "--host", "0.0.0.0", "--port", "8000"]
