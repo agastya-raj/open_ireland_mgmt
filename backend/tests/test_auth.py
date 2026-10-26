@@ -1,141 +1,166 @@
-"""
-Tests for user authentication endpoints
-"""
 import pytest
-from fastapi.testclient import TestClient
-from models import User
 
 
-def test_user_registration_success(client, db_session):
-    """Test successful user registration"""
-    response = client.post(
-        "/users/register",
-        json={
+class TestRegister:
+    def test_register_success(self, client):
+        resp = client.post("/api/auth/register", json={
             "username": "newuser",
-            "email": "newuser@example.com",
+            "email": "new@example.com",
             "password": "password123",
             "password2": "password123",
-            "discord_id": "111111111"
-        }
-    )
-    assert response.status_code == 200
-    data = response.json()
-    assert data["username"] == "newuser"
-    assert data["email"] == "newuser@example.com"
-    assert "password" not in data
-    assert data["is_admin"] is False
+        })
+        assert resp.status_code == 200
+        data = resp.json()
+        assert data["username"] == "newuser"
+        assert data["email"] == "new@example.com"
+        assert data["is_admin"] is False
+        assert "id" in data
 
+    def test_register_sets_session(self, client):
+        client.post("/api/auth/register", json={
+            "username": "sessionuser",
+            "email": "session@example.com",
+            "password": "password123",
+            "password2": "password123",
+        })
+        # Should be able to access /me after registration
+        resp = client.get("/api/auth/me")
+        assert resp.status_code == 200
+        assert resp.json()["username"] == "sessionuser"
 
-def test_user_registration_duplicate_username(client, test_user):
-    """Test registration with duplicate username"""
-    response = client.post(
-        "/users/register",
-        json={
+    def test_register_duplicate_username(self, client, test_user):
+        resp = client.post("/api/auth/register", json={
             "username": "testuser",
-            "email": "different@example.com",
+            "email": "other@example.com",
             "password": "password123",
-            "password2": "password123"
-        }
-    )
-    assert response.status_code == 400
-    assert "already taken" in response.json()["detail"].lower()
+            "password2": "password123",
+        })
+        assert resp.status_code == 409
 
-
-def test_user_registration_password_mismatch(client):
-    """Test registration with mismatched passwords"""
-    response = client.post(
-        "/users/register",
-        json={
-            "username": "newuser",
-            "email": "newuser@example.com",
+    def test_register_password_mismatch(self, client):
+        resp = client.post("/api/auth/register", json={
+            "username": "mismatch",
+            "email": "m@example.com",
             "password": "password123",
-            "password2": "differentpassword"
-        }
-    )
-    assert response.status_code == 422  # Validation error
+            "password2": "different123",
+        })
+        assert resp.status_code == 422
 
-
-def test_user_registration_short_password(client):
-    """Test registration with password too short"""
-    response = client.post(
-        "/users/register",
-        json={
-            "username": "newuser",
-            "email": "newuser@example.com",
+    def test_register_short_password(self, client):
+        resp = client.post("/api/auth/register", json={
+            "username": "shortpw",
+            "email": "s@example.com",
             "password": "short",
-            "password2": "short"
-        }
-    )
-    assert response.status_code == 422  # Validation error
+            "password2": "short",
+        })
+        assert resp.status_code == 422
+
+    def test_register_with_discord_id(self, client):
+        resp = client.post("/api/auth/register", json={
+            "username": "discorduser",
+            "password": "password123",
+            "password2": "password123",
+            "discord_id": "111222333",
+        })
+        assert resp.status_code == 200
+        assert resp.json()["discord_id"] == "111222333"
 
 
-def test_user_login_success(client, test_user):
-    """Test successful user login"""
-    response = client.post(
-        "/login",
-        json={
+class TestLogin:
+    def test_login_success(self, client, test_user):
+        resp = client.post("/api/auth/login", json={
             "username": "testuser",
-            "password": "testpassword123"
-        }
-    )
-    assert response.status_code == 200
-    data = response.json()
-    assert data["message"] == "Sign in successful"
-    assert "user_id" in data
+            "password": "testpassword123",
+        })
+        assert resp.status_code == 200
+        data = resp.json()
+        assert data["message"] == "Login successful"
+        assert data["user_id"] == test_user.id
 
-
-def test_user_login_invalid_username(client):
-    """Test login with non-existent username"""
-    response = client.post(
-        "/login",
-        json={
-            "username": "nonexistent",
-            "password": "password123"
-        }
-    )
-    assert response.status_code == 400
-    assert "invalid" in response.json()["detail"].lower()
-
-
-def test_user_login_invalid_password(client, test_user):
-    """Test login with wrong password"""
-    response = client.post(
-        "/login",
-        json={
+    def test_login_wrong_password(self, client, test_user):
+        resp = client.post("/api/auth/login", json={
             "username": "testuser",
-            "password": "wrongpassword"
-        }
-    )
-    assert response.status_code == 400
-    assert "invalid" in response.json()["detail"].lower()
+            "password": "wrongpassword",
+        })
+        assert resp.status_code == 401
+
+    def test_login_nonexistent_user(self, client):
+        resp = client.post("/api/auth/login", json={
+            "username": "noone",
+            "password": "password123",
+        })
+        assert resp.status_code == 401
+
+    def test_login_sets_session(self, client, test_user):
+        client.post("/api/auth/login", json={
+            "username": "testuser",
+            "password": "testpassword123",
+        })
+        resp = client.get("/api/auth/me")
+        assert resp.status_code == 200
+        assert resp.json()["username"] == "testuser"
 
 
-def test_session_check_logged_in(authenticated_client, test_user):
-    """Test session check when user is logged in"""
-    response = authenticated_client.get("/session")
-    assert response.status_code == 200
-    data = response.json()
-    assert data["logged_in"] is True
-    assert data["user_id"] == test_user.id
-    assert data["username"] == test_user.username
+class TestLogout:
+    def test_logout(self, authenticated_client):
+        resp = authenticated_client.post("/api/auth/logout")
+        assert resp.status_code == 200
+        # After logout, /me should return 401
+        resp = authenticated_client.get("/api/auth/me")
+        assert resp.status_code == 401
 
 
-def test_session_check_not_logged_in(client):
-    """Test session check when user is not logged in"""
-    response = client.get("/session")
-    assert response.status_code == 200
-    data = response.json()
-    assert data["logged_in"] is False
+class TestMe:
+    def test_me_authenticated(self, authenticated_client, test_user):
+        resp = authenticated_client.get("/api/auth/me")
+        assert resp.status_code == 200
+        data = resp.json()
+        assert data["username"] == "testuser"
+        assert data["id"] == test_user.id
+
+    def test_me_unauthenticated(self, client):
+        resp = client.get("/api/auth/me")
+        assert resp.status_code == 401
 
 
-def test_user_logout(authenticated_client):
-    """Test user logout"""
-    response = authenticated_client.post("/logout")
-    assert response.status_code == 200
-    data = response.json()
-    assert "successfully" in data["message"].lower()
-    
-    # Verify session is cleared
-    session_response = authenticated_client.get("/session")
-    assert session_response.json()["logged_in"] is False
+class TestAdminRegister:
+    def test_register_admin_success(self, client):
+        resp = client.post("/api/auth/register-admin", json={
+            "username": "newadmin",
+            "email": "admin@example.com",
+            "password": "adminpass123",
+            "password2": "adminpass123",
+            "admin_secret": "test-admin-secret",
+        })
+        assert resp.status_code == 200
+        data = resp.json()
+        assert data["username"] == "newadmin"
+        assert data["is_admin"] is True
 
+    def test_register_admin_wrong_secret(self, client):
+        resp = client.post("/api/auth/register-admin", json={
+            "username": "badmin",
+            "email": "bad@example.com",
+            "password": "adminpass123",
+            "password2": "adminpass123",
+            "admin_secret": "wrong-secret",
+        })
+        assert resp.status_code == 403
+
+
+class TestUserSearch:
+    def test_search_users(self, authenticated_client, test_user):
+        resp = authenticated_client.get("/api/auth/users/search?q=test")
+        assert resp.status_code == 200
+        data = resp.json()
+        assert len(data) >= 1
+        assert any(u["username"] == "testuser" for u in data)
+
+    def test_search_users_no_match(self, authenticated_client, test_user):
+        resp = authenticated_client.get("/api/auth/users/search?q=zzzznonexistent")
+        assert resp.status_code == 200
+        assert resp.json() == []
+
+    def test_search_users_unauthenticated(self, client):
+        resp = client.get("/api/auth/users/search?q=test")
+        assert resp.status_code == 401

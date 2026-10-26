@@ -1,0 +1,207 @@
+/* ===== Design Tokens ===== */
+:root {
+  /* Accent — sky blue (optical fiber / precision) */
+  --accent-hue: 199;
+  --accent-saturation: 89%;
+  --accent-lightness: 48%;
+  --accent: hsl(var(--accent-hue), var(--accent-saturation), var(--accent-lightness));
+  --accent-hover: hsl(var(--accent-hue), var(--accent-saturation), calc(var(--accent-lightness) - 6%));
+
+  /* Surfaces */
+  --surface-page: #f8fafc;
+  --surface-primary: #ffffff;
+  --surface-secondary: #f1f5f9;
+  --surface-elevated: #ffffff;
+
+  /* Borders */
+  --border-primary: #e2e8f0;
+  --border-secondary: #cbd5e1;
+
+  /* Text */
+  --text-primary: #0f172a;
+  --text-secondary: #475569;
+  --text-tertiary: #94a3b8;
+
+  /* Font */
+  --font-display: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+  --font-body: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+}
+
+.dark {
+  --accent: hsl(var(--accent-hue), 90%, 62%);
+  --accent-hover: hsl(var(--accent-hue), 90%, 56%);
+
+  --surface-page: #0f172a;
+  --surface-primary: #1e293b;
+  --surface-secondary: #1e293b;
+  --surface-elevated: #334155;
+
+  --border-primary: #334155;
+  --border-secondary: #475569;
+
+  --text-primary: #f1f5f9;
+  --text-secondary: #94a3b8;
+  --text-tertiary: #64748b;
+}
+
+/* ===== Base ===== */
+html {
+  height: 100%;
+  width: 100%;
+}
+
+body {
+  margin: 0;
+  padding: 0;
+  height: 100%;
+  width: 100%;
+  font-family: var(--font-body);
+  background-color: var(--surface-page);
+  color: var(--text-primary);
+  transition: background-color 0.2s ease, color 0.2s ease;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+#root {
+  height: 100%;
+  width: 100%;
+}
+
+/* ===== Diagonal Lines Pattern ===== */
+.pattern-diagonal-lines {
+  background-image: repeating-linear-gradient(
+    45deg,
+    transparent,
+    transparent 4px,
+    rgba(0, 0, 0, 0.06) 4px,
+    rgba(0, 0, 0, 0.06) 8px
+  );
+}
+
+.dark .pattern-diagonal-lines {
+  background-image: repeating-linear-gradient(
+    45deg,
+    transparent,
+    transparent 4px,
+    rgba(255, 255, 255, 0.06) 4px,
+    rgba(255, 255, 255, 0.06) 8px
+  );
+}
+
+/* ===== Animations ===== */
+@keyframes scale-in {
+  from { transform: scale(0.96); opacity: 0; }
+  to { transform: scale(1); opacity: 1; }
+}
+.animate-scale-in {
+  animation: scale-in 0.15s ease-out;
+}
+
+@keyframes slide-in {
+  from { transform: translateY(-8px); opacity: 0; }
+  to { transform: translateY(0); opacity: 1; }
+}
+.animate-slide-in {
+  animation: slide-in 0.2s ease-out;
+}
+
+@keyframes shake {
+  0%, 100% { transform: translateX(0); }
+  20%, 60% { transform: translateX(-3px); }
+  40%, 80% { transform: translateX(3px); }
+}
+.animate-shake {
+  animation: shake 0.35s ease;
+}
+
+@keyframes timelineLoadingShimmer {
+  0% { transform: translateX(-50%); }
+  100% { transform: translateX(50%); }
+}
+
+/* ===== Timeline Loading Bar ===== */
+.timeline-loading-bar {
+  width: 200%;
+  height: 100%;
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    var(--accent) 50%,
+    transparent 100%
+  );
+  opacity: 0.7;
+  animation: timelineLoadingShimmer 1.2s linear infinite;
+}
+
+/* ===== Timeline Cell Hover ===== */
+.timeline-cell-hoverable:hover {
+  filter: brightness(0.92);
+}
+
+/* ===== Accent Color Utilities ===== */
+.accent-bg {
+  background-color: var(--accent);
+}
+.accent-bg:hover {
+  background-color: var(--accent-hover);
+}
+.accent-bg-light {
+  background-color: hsl(var(--accent-hue), 80%, 95%);
+}
+.dark .accent-bg-light {
+  background-color: hsl(var(--accent-hue), 40%, 20%);
+}
+.accent-text {
+  color: var(--accent);
+}
+.accent-border {
+  border-color: var(--accent);
+}
+.accent-ring {
+  --tw-ring-color: var(--accent);
+}
+
+/* ===== Focus Outlines ===== */
+*:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+
+/* ===== Solid Panel (replaces glassmorphism) ===== */
+.glass-panel {
+  background-color: var(--surface-primary);
+}
+
+.glass-card {
+  background-color: var(--surface-primary);
+  border: 1px solid var(--border-primary);
+  box-shadow: 0 1px 3px 0 rgba(0, 0, 0, 0.04), 0 1px 2px -1px rgba(0, 0, 0, 0.04);
+}
+
+.glass-button {
+  background-color: var(--surface-secondary);
+  color: var(--text-primary);
+  border: 1px solid var(--border-primary);
+  transition: background-color 0.15s ease, border-color 0.15s ease;
+}
+.glass-button:hover {
+  background-color: var(--border-primary);
+  border-color: var(--border-secondary);
+}
+
+.glass-input {
+  background-color: var(--surface-primary);
+  border: 1px solid var(--border-primary);
+  color: var(--text-primary);
+  transition: border-color 0.15s ease;
+}
+.glass-input::placeholder {
+  color: var(--text-tertiary);
+}
+.glass-input:focus {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px hsl(var(--accent-hue), var(--accent-saturation), var(--accent-lightness), 0.12);
+  outline: none;
+}

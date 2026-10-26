@@ -7,59 +7,39 @@ services:
       context: .
       dockerfile: backend/Dockerfile
     environment:
-      - BACKEND_PORT=20001
-      - FRONTEND_URL=http://localhost:25002
-      - DEBUG=True
-      - DATABASE_URL=mysql+pymysql://openireland:ChangeMe_Dev123%21@10.10.10.4:3306/provdb_dev
+      - SECRET_KEY=${SECRET_KEY:-change-me-in-production}
+      - ADMIN_SECRET=${ADMIN_SECRET:-change-me-in-production}
+      - DATABASE_URL=sqlite:////app/data/lab_management.db
+      - CORS_ORIGINS=http://localhost:3000,http://localhost:25010
+      - DEBUG=${DEBUG:-false}
     volumes:
-      - ./backend:/app/backend
+      - backend-data:/app/data
     ports:
-      - "25001:20001"
-    extra_hosts:
-      - "host.docker.internal:host-gateway"
+      - "25010:8000"
     restart: unless-stopped
     networks:
       - openireland-network
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8000/health"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
 
-  scheduler-frontend:
-    container_name: openireland-scheduler-frontend
+  frontend:
+    container_name: openireland-frontend
     build:
-      context: scheduler/frontend
+      context: frontend
       dockerfile: Dockerfile
     ports:
-      - "25002:3000"
-    environment:
-      - REACT_APP_API_URL=http://localhost:25001
-      - PORT=3000
-    volumes:
-      - ./scheduler/frontend:/app
-      - /app/node_modules
+      - "25011:3000"
     depends_on:
       - backend
     restart: unless-stopped
     networks:
       - openireland-network
 
-  inventory-frontend:
-    container_name: openireland-inventory-frontend
-    build:
-      context: inventory/frontend
-      dockerfile: Dockerfile
-    ports:
-      - "25003:3001"
-    environment:
-      - REACT_APP_API_URL=http://localhost:25001
-      - REACT_APP_SCHEDULER_API_URL=http://localhost:25001
-      - PORT=3001
-    volumes:
-      - ./inventory/frontend:/app
-      - ./packages/ui:/app/packages/ui
-      - /app/node_modules
-    depends_on:
-      - backend
-    restart: unless-stopped
-    networks:
-      - openireland-network
+volumes:
+  backend-data:
 
 networks:
   openireland-network:

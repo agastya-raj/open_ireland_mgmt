@@ -55,6 +55,13 @@ ps_out.log
 .coverage
 htmlcov/
 
+# Database
+*.db
+
+# Playwright
+frontend/e2e/test-results/
+frontend/playwright-report/
+
 # Misc
 *.csv
 *.bak
